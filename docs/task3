@@ -1,0 +1,80 @@
+Task 3: Responsibilities
+Analyse your classes with respect to Separation of Concern (SoC) and the Single Responsibility Principle (SRP).
+Which responsibilities does your classes have?
+What reasons to change do your classes have?
+Which classes should we split to make them follow SoC and SRP better? Are there any classes that should be fused?
+
+SRP → One class shouldn’t have many different reasons to change. 
+The car has three kinds of jobs:
+Rules: how the cars move, what happens when it hits a wall.
+Showing: drawing the car pictures on the screen.
+Managing: the timer that says that everything needs to move now.
+CarController breaks SRP, because it has two jobs at once. It manages the timer but also contains the rules. 
+CarController also does frame.drawPanel.repaint(), which tells the screen to draw the cars again. In the class CarController which depends on CarView and on DrawPanel, inside the class TimerListener, an inner class of CarController. It uses frame.drawPanel.repaint(), so it knows that CarView has a field called drawPanel. That is high coupling, two classes are tied too closely together. If someone renamed the field drawPanel or moved it, CarController would break.
+High coupling → modules are closely connected and changes in one module may affect other modules.
+Low coupling → modules are independent, and changes in one module have little impact on other modules. 
+
+OCP (Open/Closed Principle) → Classes should be open for extension, so you can add new things. But classes should be closed for modification, so adding something new shouldn’t force you to edit old code that already works.
+
+In DrawPanel if you want to add a new vehicle, like a Scania, you would need another if (car instanceof Scania) + more changes (New fields: scaniaImage and scaniaPoint, moveit: instanceof Scania check, getCarWidth: another instanceof check, getCarHeight: another instanceof check, The constructor: load the Scania picture, paintComponent: draw the Scania). Therefore the design breaks the Open/Closed Principle, because the design is closed for modification, you are forced to edit old working code. When a new vehicle gets added it is really easy to forget one of these changes, thereby the code can easily break.  
+
+The same problem, the Open/Closed Principle occurs in void turboOn () and void turboOff (), if a car gets added that also has a turbo, you have to edit an existing programme that works to add something new. 
+
+Abstract class → this class cannot be instantiated directly. It is restricted and cannot be used to create objects. To access it, it must be inherited from another class.
+Concrete class → a class that we can create an instance of, using the new keyword. It’s a full implementation of its blueprint. Concrete class is complete.
+ 
+Dependency Inversion Principle → depend on general ideas (interfaces / abstract classes), not on specific classes.
+
+CarController also depends directly on the concrete class Saab95 all the time. Which breaks the Dependency Inversion Principle, because it depends on one specific class directly. 
+CarController also uses Car, an abstract class, not Volvo240, for gas and brake cars. That is why gas and brakes do work for every car without any instanceof.   
+To fix DIP and OCP problem, we could make an interface for turbo: 
+public interface Turbo { 
+void setTurboOn(); 
+void setTurboOff();
+}
+Now CarController doesn’t need to know about Saab95, it only needs to know about Turbo. If you want to add a new turbo car you can just write implement Turbo and it works, with no changes to CarController.
+
+In Car when we want to add two completely different things, tank fuel and diagonal movement, there is a small SRP problem. Because there are two reasons to change one class. We can change their properties in Car but also their position. 
+
+Volvo240 and Saab95 follow SRP because they both only have one job: describing what makes their car special. One job means there is no reason to change. 
+
+In the class CarView. It has more than one responsibility. It does three kinds of jobs: it shows the window, but it also handles input and stores data. That’s more than one reason to change therefore it does not follow SRP.
+
+CarApplication reaches inside CarController and changes its fields directly, that is again high coupling. A class should keep its fields private and only let other classes use them through methods, not alter them. There is no SRP problem here because CarApplication only has one responsibility.  
+
+CarController, CarView and Car all break SRP. But I think CarView needs to be split into 2 most likely since it handles 3 different jobs in one programme. CarView keeps showing things (buttons, colours, window) but storing data can also be added to CarController since that class already holds data, it is also a good place to handle input. A new class gets added to handle things CarController cannot handle anymore (it has too many jobs now). Make a new class for the model (CarModel), this will be the class that owns the cars and the game rules. So now CarModel has the game data and the rules and CarController handles the input. 
+ArrayList<Car> cars → game data, move new class
+wall-collision check → game rule, move new class
+Timer → managing time, not move new class
+car.move() → game rule, move new class
+gasButton.addActionListener(...) → reacting to a user, not move new class
+
+Keep CarView and DrawPanel separate because they both show different things which are not related to each other. They have different reasons to change, merging them would break SRP. 
+
+High cohesion → each class contains only things that belong together.
+
+Task 4: New design
+Draw a UML diagram of a new design that addresses the problems you identified in Tasks 2-3. The new design does not have to be perfect (no design is) and does not have to fix every problem you identified, but it should constitute a substantial improvement of design quality.
+Motivate, in terms of design principles, why the new design is an improvement.
+Do not implement your new design: this task is about proposing and motivating your design, not writing code.
+
+2 design changes already made in Task 3 → 
+Turbo interface (fixes OCP + DIP in the turbo methods)
+CarModel (fixes SRP in CarController and CarView)
+
+In DrawPanel the same information is stored twice, volvoPoint and saabPoint store a value the car already knows. → A loop over all the cars would prevent possible risks that are created with the old way. 
+Get rid of the separate image + point fields for each brand and use a Map for the pictures and a loop over all cars and ask each one for its position. That fixes the problems → instanceof for every car brand + storing a converted copy of the position. Getting rid of instanceof fixes the Open/Closed Principle and the Separation of Concerns problems. Now if we want to add a Scania, we just add one picture in the Map. 
+
+Law of Demeter → principle of least knowledge. Promotes loose coupling by limiting how much an object or module knows about the internal structure of others.
+
+CarView gets an update() method and CarController calls frame.update() instead of frame.drawPanel.repaint(). That fixes the problems → CarController reached through CarView into DrawPanel. This fixes the high coupling problem and follows the Law of Demeter. Now if someone renames or replaces drawPanel, then CarController doesn’t need to change at all. 
+
+Encapsulation → keep fields private and let others use them only through methods.
+
+Cars becomes private in CarModel and CarApplication uses model.addCar(...) instead of cc.cars.add(...). That fixes the problems → CarApplication reached inside CarController and changed its fields directly. This follows the encapsulation principle and also follows the lower coupling principle. Now if CarModel changes how it stores cars then CarApplication won’t break.
+
+Generalisation → extends (Java)
+Realisation → implements (Java)
+Association → has it as a field (Java)
+Usage dependency →  only uses it (Java)
+
